@@ -20,13 +20,13 @@ CIANO = (0, 255, 255)
 ROXO = (128, 0, 128)
 LARANJA = (255, 165, 0)
 
-# --- VARIÁVEIS DE ESTADO DO JOGO ---
+# VARIÁVEIS DE ESTADO DO JOGO
 estado_atual = "MENU"
 dificuldade = "NORMAL"
 pontuacao = 0
 vida_jogador = 1
 
-# --- VARIÁVEIS DO JOGADOR, FÍSICA E TIROS ---
+# VARIÁVEIS DO JOGADOR, FÍSICA E TIROS
 vel_x = 300
 vel_y = 0
 gravidade = 2800
@@ -47,8 +47,9 @@ fase_atual = 1
 powerup_atual = None
 tipo_dash_ativo = None
 timer_dash = 0
+debug_mode = False
 
-# --- SISTEMA DE FASES E LEVEL DESIGN ---
+# SISTEMA DE FASES E LEVEL DESIGN 
 def carregar_fase(fase):
     plats, paredes, inims, pups = [], [], [], []
     porta = None
@@ -169,7 +170,7 @@ def carregar_fase(fase):
             
     return plats, paredes, inims, pups, porta, fundo_camadas
 
-# --- CARREGAMENTO DE ASSETS (IMAGENS E FONTES) ---
+# CARREGAMENTO DE ASSETS (IMAGENS E FONTES)
 # Lista de animações
 jogador_animacoes = {
     "IDLE": [],
@@ -302,6 +303,8 @@ while True:
                         timer_dash = 0.25
                         tipo_dash_ativo = "CIMA"
                         powerup_atual = None
+                elif evento.key == pygame.K_f:
+                    debug_mode = not debug_mode
                 elif evento.key == pygame.K_l:
                     fase_atual += 1
                     if fase_atual > 4:
@@ -331,7 +334,7 @@ while True:
                     jogador.topleft = (50, 450)
                     estado_atual = "JOGANDO"
 
-    # --- ATUALIZAÇÃO DO FUNDO DA TELA ---
+    # ATUALIZAÇÃO DO FUNDO DA TELA 
     tela.fill(PRETO)
     
     if fundo_camadas:
@@ -345,12 +348,12 @@ while True:
             tela.blit(camada["img"], (camada["scroll"], 0))
             tela.blit(camada["img"], (camada["scroll"] + LARGURA, 0))
 
-    # --- LÓGICA E RENDERIZAÇÃO DOS ESTADOS DO JOGO ---
+    # LÓGICA E RENDERIZAÇÃO DOS ESTADOS DO JOGO
     if estado_atual == "MENU":
-        texto_titulo = fonte.render("MEU SUPER JOGO", True, BRANCO)
+        texto_titulo = fonte.render("CELESTIRO", True, BRANCO)
         texto_instrucao1 = fonte_pequena.render("Pressione '1' para modo NORMAL", True, BRANCO)
         texto_instrucao2 = fonte_pequena.render("Pressione '2' para modo HARDCORE", True, VERMELHO)
-        tela.blit(texto_titulo, (LARGURA//2 - 150, ALTURA//2 - 50))
+        tela.blit(texto_titulo, (LARGURA//2 - 100, ALTURA//2 - 50))
         tela.blit(texto_instrucao1, (LARGURA//2 - 130, ALTURA//2 + 10))
         tela.blit(texto_instrucao2, (LARGURA//2 - 130, ALTURA//2 + 40))
 
@@ -372,7 +375,7 @@ while True:
                 
         jogador.x += mov_x
         
-        # --- ESCOLHA DE QUAL ANIMAÇÃO TOCAR ---
+        # ESCOLHA DE QUAL ANIMAÇÃO TOCAR 
         nova_animacao = "IDLE"
         if timer_dash > 0 or not no_chao:
             nova_animacao = "DOUBLEJUMP"
@@ -384,7 +387,7 @@ while True:
             animacao_atual = nova_animacao
             frame_atual = 0.0
             
-        # --- PROGRESSÃO DOS QUADROS ---
+        # PROGRESSÃO DOS QUADROS
         frames_da_animacao = jogador_animacoes[animacao_atual]
         if frames_da_animacao:
             frame_atual += vel_animacao * dt 
@@ -516,16 +519,15 @@ while True:
         # --- DESENHO DO PERSONAGEM ANIMADO ---
         frames_da_animacao = jogador_animacoes[animacao_atual]
         if frames_da_animacao:
-            # Pegamos apenas o valor inteiro da lista de imagens
             imagem_atual = frames_da_animacao[int(frame_atual)] 
-            # Reposicionamos a imagem 40x40 para desenhar bem no centro do corpo invisível de colisão do jogador
-            pos_x = jogador.centerx - 20 
             pos_y = jogador.bottom - 40 
             
             if ultima_direcao == -1:
+                pos_x = jogador.centerx - 20 - 5 
                 img_virada = pygame.transform.flip(imagem_atual, True, False)
                 tela.blit(img_virada, (pos_x, pos_y))
             else:
+                pos_x = jogador.centerx - 20 + 5 
                 tela.blit(imagem_atual, (pos_x, pos_y))
         else:
             pygame.draw.rect(tela, AZUL, jogador)
@@ -566,6 +568,22 @@ while True:
             else:
                 cor_p = CIANO if p["tipo"] == "DASH" else LARANJA
                 pygame.draw.rect(tela, cor_p, p["rect"])
+                
+        # DEBUG MODE
+        if debug_mode:
+            pygame.draw.rect(tela, AMARELO, jogador, 2)
+            for plat in plataformas:
+                pygame.draw.rect(tela, VERMELHO, plat, 2)
+            for parede in paredes:
+                pygame.draw.rect(tela, VERMELHO, parede, 2)
+            for inimigo in inimigos:
+                pygame.draw.rect(tela, VERMELHO, inimigo["rect"], 2)
+            for bala in balas:
+                pygame.draw.rect(tela, VERDE, bala["rect"], 2)
+            for p in powerups:
+                pygame.draw.rect(tela, AMARELO, p["rect"], 2)
+            if porta:
+                pygame.draw.rect(tela, AZUL, porta, 2)
         
         texto_hud = fonte_pequena.render(f"FASE: {fase_atual} | VIDA: {vida_jogador} | PONTOS: {pontuacao}", True, BRANCO)
         tela.blit(texto_hud, (10, 10))
