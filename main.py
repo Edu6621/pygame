@@ -1,7 +1,7 @@
 import pygame
 import sys
 
-# --- IMPORTAÇÕES E INICIALIZAÇÃO ---
+# IMPORTAÇÕES E INICIALIZAÇÃO 
 pygame.init()
 LARGURA = 800
 ALTURA = 600
@@ -9,7 +9,7 @@ tela = pygame.display.set_mode((LARGURA, ALTURA))
 pygame.display.set_caption("Meu Jogo 2D - O Início")
 clock = pygame.time.Clock()
 
-# --- CONFIGURAÇÕES GERAIS E CORES ---
+# CONFIGURAÇÕES GERAIS E CORES 
 PRETO = (0, 0, 0)
 BRANCO = (255, 255, 255)
 VERDE = (0, 255, 0)
@@ -20,13 +20,14 @@ CIANO = (0, 255, 255)
 ROXO = (128, 0, 128)
 LARANJA = (255, 165, 0)
 
-# VARIÁVEIS DE ESTADO DO JOGO
+# VARIÁVEIS DE ESTADO DO JOGO 
 estado_atual = "MENU"
 dificuldade = "NORMAL"
 pontuacao = 0
 vida_jogador = 1
+debug_mode = False
 
-# VARIÁVEIS DO JOGADOR, FÍSICA E TIROS
+# VARIÁVEIS DO JOGADOR, FÍSICA E TIROS 
 vel_x = 300
 vel_y = 0
 gravidade = 2800
@@ -47,7 +48,6 @@ fase_atual = 1
 powerup_atual = None
 tipo_dash_ativo = None
 timer_dash = 0
-debug_mode = False
 
 # SISTEMA DE FASES E LEVEL DESIGN 
 def carregar_fase(fase):
@@ -170,31 +170,24 @@ def carregar_fase(fase):
             
     return plats, paredes, inims, pups, porta, fundo_camadas
 
-# CARREGAMENTO DE ASSETS (IMAGENS E FONTES)
-# Lista de animações
+# CARREGAMENTO DE ASSETS 
 jogador_animacoes = {
-    "IDLE": [],
-    "RUN": [],
-    "JUMP": [],
-    "DOUBLEJUMP": []
+    "IDLE": [], "RUN": [], "JUMP": [], "DOUBLEJUMP": []
 }
-# Começa parado
 animacao_atual = "IDLE"
 frame_atual = 0.0 
-vel_animacao = 10.0 #10 quadros por segundo
-                                    #qtd de quadros da sprite / tamanho do sprite  
+vel_animacao = 10.0 
+ 
 def carregar_spritesheet(nome_arquivo, colunas, tamanho_final=(40, 40)):
-    # Esta função "recorta" uma imagem que contém todos os frames de uma animação desenhados lado a lado
     frames = []
     try:
         sheet = pygame.image.load(nome_arquivo).convert_alpha()
-        largura = sheet.get_width() // colunas # Descobre a largura de apenas 1 quadro
+        largura = sheet.get_width() // colunas
         altura = sheet.get_height()
-        #adiciona cada quadro da sprite a lista de frames da animação
         for i in range(colunas):
             rect_frame = pygame.Rect(i * largura, 0, largura, altura)
             frame = sheet.subsurface(rect_frame)
-            frame = pygame.transform.scale(frame, tamanho_final) # Redimensiona caso seja muito pequeno ou muito grande
+            frame = pygame.transform.scale(frame, tamanho_final) 
             frames.append(frame)
     except Exception as e:
         print(f"Aviso: Imagem '{nome_arquivo}' não encontrada.")
@@ -208,39 +201,26 @@ jogador_animacoes["IDLE"] = carregar_spritesheet("Punk_idle.png", 4)
 inimigo_frames = carregar_spritesheet("enemy_walk.png", 4, (40, 40))
 frame_inimigo_atual = 0.0
 
-# sprites fixos
-try:
-    img_chao = pygame.image.load("Tile_50.png").convert_alpha()
-except Exception:
-    img_chao = None
-    print("Aviso: Imagem 'Tile_50.png' não encontrada. Usando bloco verde.")
+try: img_chao = pygame.image.load("Tile_50.png").convert_alpha()
+except: img_chao = None
 
-try:
-    img_parede = pygame.image.load("Tile_24.png").convert_alpha()
-except Exception:
-    img_parede = None
-    print("Aviso: Imagem 'Tile_24.png' não encontrada. Usando bloco verde.")
+try: img_parede = pygame.image.load("Tile_24.png").convert_alpha()
+except: img_parede = None
 
 try:
     img_cristal = pygame.image.load("green_crystal.png").convert_alpha()
     img_cristal = pygame.transform.scale(img_cristal, (20, 20))
-except Exception:
-    img_cristal = None
-    print("Aviso: Imagem 'green_crystal.png' não encontrada.")
+except: img_cristal = None
 
 try:
     img_cristal_rosa = pygame.image.load("pink_crystal.png").convert_alpha()
     img_cristal_rosa = pygame.transform.scale(img_cristal_rosa, (20, 20))
-except Exception:
-    img_cristal_rosa = None
-    print("Aviso: Imagem 'pink_crystal.png' não encontrada.")
+except: img_cristal_rosa = None
 
 try:
     img_porta = pygame.image.load("door.png").convert_alpha()
     img_porta = pygame.transform.scale(img_porta, (40, 60))
-except Exception:
-    img_porta = None
-    print("Aviso: Imagem 'door.png' não encontrada.")
+except: img_porta = None
 
 jogador = pygame.Rect(50, 450, 20, 20)
 plataformas, paredes, inimigos, powerups, porta, fundo_camadas = carregar_fase(fase_atual)
@@ -248,10 +228,12 @@ plataformas, paredes, inimigos, powerups, porta, fundo_camadas = carregar_fase(f
 fonte = pygame.font.SysFont(None, 48)
 fonte_pequena = pygame.font.SysFont(None, 24)
 
-# --- LOOP PRINCIPAL DO JOGO ---
-while True:
-    # tempo que passou desde o último frame
-    dt = clock.tick(60) / 1000.0
+# 1. ENTRADA DE DADOS
+
+def processar_entradas():
+    global estado_atual, dificuldade, fase_atual, pontuacao, vida_jogador, vel_y, no_chao
+    global stamina_atual, pode_atirar, powerup_atual, tipo_dash_ativo, timer_dash
+    global plataformas, paredes, inimigos, powerups, porta, fundo_camadas, debug_mode
 
     for evento in pygame.event.get():
         if evento.type == pygame.QUIT:
@@ -261,10 +243,7 @@ while True:
         if evento.type == pygame.KEYDOWN:
             if estado_atual == "MENU":
                 if evento.key == pygame.K_1 or evento.key == pygame.K_2:
-                    if evento.key == pygame.K_1:
-                        dificuldade = "NORMAL"
-                    else:
-                        dificuldade = "HARDCORE"
+                    dificuldade = "NORMAL" if evento.key == pygame.K_1 else "HARDCORE"
                     fase_atual = 1
                     pontuacao = 0
                     vida_jogador = 1
@@ -317,6 +296,7 @@ while True:
                         powerup_atual = None
                         tipo_dash_ativo = None
                         timer_dash = 0
+                        
             elif estado_atual == "GAMEOVER":
                 if evento.key == pygame.K_r:
                     if dificuldade == "HARDCORE":
@@ -334,32 +314,25 @@ while True:
                     jogador.topleft = (50, 450)
                     estado_atual = "JOGANDO"
 
-    # ATUALIZAÇÃO DO FUNDO DA TELA 
-    tela.fill(PRETO)
-    
-    if fundo_camadas:
+    return pygame.key.get_pressed()
+
+# 2. LÓGICA DO JOGO (FÍSICA, COLISÕES, ANIMAÇÕES)
+
+def atualizar_logica(dt, teclas):
+    global estado_atual, vida_jogador, pontuacao, fase_atual, vel_y, no_chao
+    global ultima_direcao, animacao_atual, frame_atual, frame_inimigo_atual
+    global stamina_atual, pode_atirar, powerup_atual, tipo_dash_ativo, timer_dash
+    global plataformas, paredes, inimigos, powerups, porta, fundo_camadas
+
+    # Movimento do background
+    if fundo_camadas and estado_atual == "JOGANDO":
         for camada in fundo_camadas:
-            if estado_atual == "JOGANDO":
-                camada["scroll"] -= camada["vel"] * dt
-            
+            camada["scroll"] -= camada["vel"] * dt
             if camada["scroll"] <= -LARGURA:
                 camada["scroll"] = 0
-                
-            tela.blit(camada["img"], (camada["scroll"], 0))
-            tela.blit(camada["img"], (camada["scroll"] + LARGURA, 0))
 
-    # LÓGICA E RENDERIZAÇÃO DOS ESTADOS DO JOGO
-    if estado_atual == "MENU":
-        texto_titulo = fonte.render("CELESTIRO", True, BRANCO)
-        texto_instrucao1 = fonte_pequena.render("Pressione '1' para modo NORMAL", True, BRANCO)
-        texto_instrucao2 = fonte_pequena.render("Pressione '2' para modo HARDCORE", True, VERMELHO)
-        tela.blit(texto_titulo, (LARGURA//2 - 100, ALTURA//2 - 50))
-        tela.blit(texto_instrucao1, (LARGURA//2 - 130, ALTURA//2 + 10))
-        tela.blit(texto_instrucao2, (LARGURA//2 - 130, ALTURA//2 + 40))
-
-    elif estado_atual == "JOGANDO":
-        teclas = pygame.key.get_pressed()
-        
+    if estado_atual == "JOGANDO":
+        # Movimentação Horizontal do Jogador
         mov_x = 0
         if timer_dash > 0:
             timer_dash -= dt
@@ -375,35 +348,33 @@ while True:
                 
         jogador.x += mov_x
         
-        # ESCOLHA DE QUAL ANIMAÇÃO TOCAR 
+        # Controle de qual Animação tocar
         nova_animacao = "IDLE"
         if timer_dash > 0 or not no_chao:
             nova_animacao = "DOUBLEJUMP"
         elif mov_x != 0:
             nova_animacao = "RUN"
             
-        # Se mudamos a ação (ex: estávamos correndo e agora paramos), reiniciamos o contador de quadros para começar do 0
         if nova_animacao != animacao_atual:
             animacao_atual = nova_animacao
             frame_atual = 0.0
             
-        # PROGRESSÃO DOS QUADROS
+        # Progressão dos Quadros (Jogador) 
         frames_da_animacao = jogador_animacoes[animacao_atual]
         if frames_da_animacao:
             frame_atual += vel_animacao * dt 
-            # se for pulo, a imagem não fica repetindo, ela congela no último quadro do pulo
             if animacao_atual in ["JUMP", "DOUBLEJUMP"] and frame_atual >= len(frames_da_animacao):
                 frame_atual = len(frames_da_animacao) - 1
-            # Já para outras animações, se passar do limite, volta para o quadro 0 (fazendo um Loop)
             elif frame_atual >= len(frames_da_animacao):
                 frame_atual = 0.0
         
+        # Progressão dos Quadros (Inimigos)
         if inimigo_frames:
             frame_inimigo_atual += vel_animacao * dt
             if frame_inimigo_atual >= len(inimigo_frames):
                 frame_inimigo_atual = 0.0
 
-        # colisões horizontais 
+        # Colisões Horizontais
         for parede in paredes:
             if jogador.colliderect(parede):
                 if mov_x > 0:
@@ -411,10 +382,12 @@ while True:
                 elif mov_x < 0:
                     jogador.left = parede.right
 
+        # Gravidade e Movimento Vertical
         vel_y += gravidade * dt
         mov_y = vel_y * dt
         jogador.y += mov_y
 
+        # Colisões Verticais
         no_chao = False
         for plat in plataformas:
             if jogador.colliderect(plat):
@@ -433,7 +406,7 @@ while True:
                     jogador.top = parede.bottom
                     vel_y = 0
 
-        # colisões com inimigos
+        # Movimento e Colisões dos Inimigos
         for inimigo in inimigos[:]:
             inimigo["rect"].x += inimigo["vel"] * inimigo["dir"] * dt
             if inimigo["rect"].left <= inimigo["limite_esq"] or inimigo["rect"].right >= inimigo["limite_dir"]:
@@ -443,11 +416,12 @@ while True:
                 vida_jogador = 0
                 estado_atual = "GAMEOVER"
 
+        # Queda para fora da tela
         if jogador.top > ALTURA:
             vida_jogador = 0
             estado_atual = "GAMEOVER"
         
-        # colisões dos tiros (remove se a bala sair do mapa ou colidir)
+        # Física e Colisões dos Tiros
         for bala in balas[:]:
             bala["rect"].x += vel_tiro * bala["dir"] * dt
 
@@ -474,20 +448,21 @@ while True:
             if bala["rect"].right < 0 or bala["rect"].left > LARGURA:
                 balas.remove(bala)
                 
+        # Regeneração de Stamina
         if stamina_atual < stamina_maxima:
             stamina_atual += taxa_recarga * dt
             if stamina_atual >= stamina_maxima:
                 stamina_atual = stamina_maxima
                 pode_atirar = True
         
-        # colisão com powerups        
+        # Colisão com Powerups        
         for p in powerups[:]:
             if jogador.colliderect(p["rect"]):
                 if powerup_atual is None:
                     powerup_atual = p["tipo"]
                     powerups.remove(p)
 
-        #passar de fase
+        # Transição de Fase (Porta)
         if porta and jogador.colliderect(porta):
             fase_atual += 1
             if fase_atual > 4:
@@ -500,8 +475,28 @@ while True:
                 powerup_atual = None
                 tipo_dash_ativo = None
                 timer_dash = 0
-        
-        #Elementos do mapa
+
+# 3. RENDERIZAÇÃO (DESENHAR NA TELA)
+
+def renderizar_tela():
+    tela.fill(PRETO)
+    
+    # Desenhar Background
+    if fundo_camadas:
+        for camada in fundo_camadas:
+            tela.blit(camada["img"], (camada["scroll"], 0))
+            tela.blit(camada["img"], (camada["scroll"] + LARGURA, 0))
+
+    if estado_atual == "MENU":
+        texto_titulo = fonte.render("CELESTIRO", True, BRANCO)
+        texto_instrucao1 = fonte_pequena.render("Pressione '1' para modo NORMAL", True, BRANCO)
+        texto_instrucao2 = fonte_pequena.render("Pressione '2' para modo HARDCORE", True, VERMELHO)
+        tela.blit(texto_titulo, (LARGURA//2 - 100, ALTURA//2 - 50))
+        tela.blit(texto_instrucao1, (LARGURA//2 - 130, ALTURA//2 + 10))
+        tela.blit(texto_instrucao2, (LARGURA//2 - 130, ALTURA//2 + 40))
+
+    elif estado_atual == "JOGANDO":
+        # Renderizar Cenário (Plataformas e Paredes)
         for plat in plataformas:
             if img_chao:
                 img_esticada = pygame.transform.scale(img_chao, (plat.width, plat.height))
@@ -516,7 +511,7 @@ while True:
             else:
                 pygame.draw.rect(tela, VERDE, parede)
             
-        # --- DESENHO DO PERSONAGEM ANIMADO ---
+        # Renderizar Jogador Animado
         frames_da_animacao = jogador_animacoes[animacao_atual]
         if frames_da_animacao:
             imagem_atual = frames_da_animacao[int(frame_atual)] 
@@ -532,6 +527,7 @@ while True:
         else:
             pygame.draw.rect(tela, AZUL, jogador)
 
+        # Renderizar Inimigos
         for inimigo in inimigos:
             if inimigo_frames:
                 img_inimigo = inimigo_frames[int(frame_inimigo_atual)]
@@ -545,6 +541,7 @@ while True:
             else:
                 pygame.draw.rect(tela, VERMELHO, inimigo["rect"])
         
+        # Renderizar Tiros, Portas e Powerups
         for bala in balas:
             pygame.draw.rect(tela, cor_bala, bala["rect"])
             
@@ -569,7 +566,7 @@ while True:
                 cor_p = CIANO if p["tipo"] == "DASH" else LARANJA
                 pygame.draw.rect(tela, cor_p, p["rect"])
                 
-        # DEBUG MODE
+        # RENDERIZAÇÃO DO MODO DEBUG 
         if debug_mode:
             pygame.draw.rect(tela, AMARELO, jogador, 2)
             for plat in plataformas:
@@ -585,6 +582,7 @@ while True:
             if porta:
                 pygame.draw.rect(tela, AZUL, porta, 2)
         
+        # Renderizar HUD (Textos e Barras)
         texto_hud = fonte_pequena.render(f"FASE: {fase_atual} | VIDA: {vida_jogador} | PONTOS: {pontuacao}", True, BRANCO)
         tela.blit(texto_hud, (10, 10))
         
@@ -615,3 +613,13 @@ while True:
         tela.blit(texto_restart, (LARGURA//2 - 140, ALTURA//2 + 20))
 
     pygame.display.update()
+
+# LOOP PRINCIPAL DO JOGO (GAME LOOP)
+while True:
+    dt = clock.tick(60) / 1000.0
+    
+    teclas_pressionadas = processar_entradas()
+    
+    atualizar_logica(dt, teclas_pressionadas)
+    
+    renderizar_tela()
